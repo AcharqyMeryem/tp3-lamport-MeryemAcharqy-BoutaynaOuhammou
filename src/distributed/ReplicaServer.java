@@ -50,6 +50,11 @@ public class ReplicaServer {
                     + " | version = " + rs.getInt("version"));
         }
     }
+    // Lecture de l'email seul (3.7)
+    public String readEmail() throws SQLException {
+        ResultSet rs = conn.createStatement().executeQuery("SELECT email FROM user_profile WHERE id=1");
+        return rs.next() ? rs.getString("email") : null;
+    }
 
 
     public void reset() throws SQLException {

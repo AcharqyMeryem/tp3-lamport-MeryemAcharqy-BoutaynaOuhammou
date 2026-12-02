@@ -1,5 +1,5 @@
 package distributed;
-
+import java.util.Random;
 import java.sql.*;
 
 public class MainSimulation {
@@ -18,7 +18,8 @@ public class MainSimulation {
         //etape32(serverA, serverB);
          //etape34(serverA, serverB);
         //etape35(serverA, serverB);
-        etape36();
+        //etape36();
+        etape37(serverA, serverB);
     }
 
     // ---------- partie (3.1) ----------
@@ -210,5 +211,33 @@ public class MainSimulation {
         t1.join();
         t2.join();
         s1.read();
+    }
+
+    // ===== 3.7 Cohérence éventuelle =====
+    static void etape37(ReplicaServer a, ReplicaServer b) throws Exception {
+        System.out.println("=== 3.7 Cohérence éventuelle : délai de convergence ===");
+        a.reset(); b.reset();
+        UpdatePropagator propagator = new UpdatePropagator(false);
+        propagator.start();
+
+        for (int i = 1; i <= 3; i++) {
+            Thread.sleep(new Random().nextInt(5000));
+            String nouvelEmail = "conv" + i + "@mail.com";
+            System.out.println("\nMesure " + i + " :");
+
+            a.updateEmail(nouvelEmail);                 // 1. Update sur A
+            long debut = System.currentTimeMillis();
+            System.out.print("Lecture immédiate sur B -> ");
+            b.read();                                   // 2. Lecture immédiate sur B
+
+            while (!nouvelEmail.equals(b.readEmail())) {
+                Thread.sleep(100);                      // 3. Attendre la propagation
+            }
+            long delai = System.currentTimeMillis() - debut;
+            System.out.print("Lecture sur B après " + delai + " ms -> ");
+            b.read();                                   // 4. Lecture sur B
+            System.out.println("Délai de convergence = " + delai + " ms");
+        }
+        propagator.arreter();
     }
 }
