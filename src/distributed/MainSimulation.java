@@ -14,6 +14,7 @@ public class MainSimulation {
         ReplicaServer serverB = new ReplicaServer("B", "replica_B");
 
         // etape31(serverA, serverB);
+        // etape31(serverA, serverB);
         etape32(serverA, serverB);
     }
 
@@ -57,5 +58,41 @@ public class MainSimulation {
         System.out.println("Lecture sur B APRÈS propagation :");
         readFromB();
         propagator.arreter();
+    }
+
+    // ===== 3.3 Ordonnancement des opérations =====
+    static void etape33(ReplicaServer a, ReplicaServer b) throws Exception {
+        System.out.println("=== 3.3 Sans horloge : désordre des mises à jour ===");
+        a.reset(); b.reset();
+        // Deux mises à jour simultanées : A effectue MAJ 1, B effectue MAJ 2
+        a.updateEmail("maj1@mail.com");
+        b.updateEmail("maj2@mail.com");
+        // Désordre : chaque serveur reçoit ensuite la mise à jour de l'autre
+        a.updateEmail("maj2@mail.com");        // A : MAJ 1 puis MAJ 2
+        b.updateEmail("maj1@mail.com");        // B : MAJ 2 puis MAJ 1 (ordre inversé)
+        a.read();
+        b.read();                              // divergence
+
+        System.out.println("\n=== 3.3 Avec horloge de Lamport ===");
+        a.reset(); b.reset();
+        int h1 = a.incrementClock();           // MAJ 1 sur A
+        a.updateEmail("maj1@mail.com");
+        int h2 = b.incrementClock();           // MAJ 2 sur B
+        b.updateEmail("maj2@mail.com");
+        a.receiveEvent(h2);                    // A reçoit l'horloge de MAJ 2
+        b.receiveEvent(h1);                    // B reçoit l'horloge de MAJ 1
+        System.out.println("MAJ 1 : horloge = " + h1 + " | MAJ 2 : horloge = " + h2);
+
+        // Appliquer d'abord l'événement le plus ancien
+        // (horloge la plus petite ; à égalité, on départage par le serveur : A avant B)
+        String premier = (h1 <= h2) ? "maj1@mail.com" : "maj2@mail.com";
+        String dernier = (h1 <= h2) ? "maj2@mail.com" : "maj1@mail.com";
+        System.out.println("Ordre appliqué sur A et B : " + premier + " puis " + dernier);
+        a.updateEmail(premier);
+        a.updateEmail(dernier);
+        b.updateEmail(premier);
+        b.updateEmail(dernier);
+        a.read();
+        b.read();                              // les deux répliques sont identiques
     }
 }

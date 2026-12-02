@@ -6,6 +6,17 @@ public class ReplicaServer {
     private final String name;
     private final Connection conn;
 
+    // Horloge logique de Lamport (3.3)
+    int lamportClock = 0;
+
+    public int incrementClock() {
+        return ++lamportClock;
+    }
+
+    public void receiveEvent(int remoteClock) {
+        lamportClock = Math.max(lamportClock, remoteClock) + 1;
+    }
+
     public ReplicaServer(String name, String database) throws SQLException {
         this.name = name;
         this.conn = DatabaseClient.connect(database);
@@ -29,9 +40,10 @@ public class ReplicaServer {
         }
     }
 
-    // Remet la donnée initiale avant chaque test
+
     public void reset() throws SQLException {
         conn.createStatement().executeUpdate(
                 "UPDATE user_profile SET name='Alice', email='alice@mail.com', version=1 WHERE id=1");
+        lamportClock = 0;
     }
 }
