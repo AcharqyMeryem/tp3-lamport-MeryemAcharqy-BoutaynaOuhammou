@@ -1,22 +1,30 @@
 package distributed;
 
 import java.sql.*;
+import java.util.Random;
 
 public class UpdatePropagator extends Thread {
     private final Connection connA;
     private final Connection connB;
+    private final boolean latenceVariable;   // false : 5 s (3.2) ; true : 0–3 s (3.4)
     private volatile boolean actif = true;   // remplace stop() (3.5)
 
-    public UpdatePropagator() throws SQLException {
+    public UpdatePropagator(boolean latenceVariable) throws SQLException {
         this.connA = DatabaseClient.connect("replica_A");
         this.connB = DatabaseClient.connect("replica_B");
+        this.latenceVariable = latenceVariable;
     }
 
     @Override
     public void run() {
         while (actif) {
             try {
-                Thread.sleep(5000); // propagation toutes les 5 sec (latence)
+                if (latenceVariable) {
+                    int latency = new Random().nextInt(3000); // 0–3 sec
+                    Thread.sleep(latency);
+                } else {
+                    Thread.sleep(5000); // propagation toutes les 5 sec (latence)
+                }
                 if (actif) propagate();
             } catch (Exception e) {}
         }

@@ -15,7 +15,8 @@ public class MainSimulation {
 
         // etape31(serverA, serverB);
         // etape31(serverA, serverB);
-        etape32(serverA, serverB);
+        //etape32(serverA, serverB);
+         etape34(serverA, serverB);
     }
 
     // ---------- partie (3.1) ----------
@@ -47,7 +48,7 @@ public class MainSimulation {
     static void etape32(ReplicaServer a, ReplicaServer b) throws Exception {
         System.out.println("=== 3.2 Propagation asynchrone (toutes les 5 s) ===");
         a.reset(); b.reset();
-        UpdatePropagator propagator = new UpdatePropagator();
+        UpdatePropagator propagator = new UpdatePropagator(false);
         propagator.start();
 
         a.updateEmail("alice_new@mail.com");   // modifier la valeur sur A
@@ -94,5 +95,26 @@ public class MainSimulation {
         b.updateEmail(dernier);
         a.read();
         b.read();                              // les deux répliques sont identiques
+    }
+
+    // ===== 3.4 Latence réseau =====
+    static void etape34(ReplicaServer a, ReplicaServer b) throws Exception {
+        System.out.println("=== 3.4 Latence variable (0–3 s) ===");
+        a.reset(); b.reset();
+        UpdatePropagator propagator = new UpdatePropagator(true);
+        propagator.start();
+
+        // Plusieurs updates rapides sur A, lecture sur B après chacune
+        for (int i = 1; i <= 5; i++) {
+            a.updateEmail("v" + i + "@mail.com");
+            Thread.sleep(500);
+            b.read();
+        }
+
+        Thread.sleep(3500);
+        System.out.println("État final :");
+        a.read();
+        b.read();
+        propagator.arreter();
     }
 }
