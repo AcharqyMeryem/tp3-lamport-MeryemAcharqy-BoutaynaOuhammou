@@ -16,7 +16,8 @@ public class MainSimulation {
         // etape31(serverA, serverB);
         // etape31(serverA, serverB);
         //etape32(serverA, serverB);
-         etape34(serverA, serverB);
+         //etape34(serverA, serverB);
+        etape35(serverA, serverB);
     }
 
     // ---------- partie (3.1) ----------
@@ -116,5 +117,41 @@ public class MainSimulation {
         a.read();
         b.read();
         propagator.arreter();
+    }
+
+    // ===== 3.5 Pannes et partitions =====
+    static void etape35(ReplicaServer a, ReplicaServer b) throws Exception {
+        System.out.println("=== 3.5 Partition réseau ===");
+        a.reset(); b.reset();
+        UpdatePropagator propagator = new UpdatePropagator(false);
+        propagator.start();
+        a.updateEmail("avant@mail.com");
+        Thread.sleep(6000);
+        System.out.println("Avant la partition :");
+        a.read();
+        b.read();
+
+        // Arrêter la propagation (simulate partition)
+        System.out.println("\n--- PARTITION : arrêt de la propagation ---");
+        propagator.arreter();
+
+        // Plusieurs updates sur A et sur B
+        a.updateEmail("A1@mail.com");
+        a.updateEmail("A2@mail.com");
+        b.updateEmail("B1@mail.com");
+        b.updateEmail("B2@mail.com");
+        System.out.println("Pendant la partition :");
+        a.read();
+        b.read();
+
+        // Relancer la propagation
+        System.out.println("\n--- RECONNEXION : relance de la propagation ---");
+        UpdatePropagator propagator2 = new UpdatePropagator(false);
+        propagator2.start();
+        Thread.sleep(6000);
+        System.out.println("Après la reconnexion :");
+        a.read();
+        b.read();
+        propagator2.arreter();
     }
 }
