@@ -30,6 +30,17 @@ public class ReplicaServer {
         st.executeUpdate();
         System.out.println("[" + name + "] update email = " + email);
     }
+    // Mise à jour avec verrou SQL : SELECT ... FOR UPDATE (3.6)
+    public void updateEmailWithLock(String email) throws Exception {
+        conn.setAutoCommit(false);
+        conn.createStatement().executeQuery("SELECT * FROM user_profile WHERE id=1 FOR UPDATE");
+        System.out.println("[" + name + "] obtient le verrou");
+        Thread.sleep(500);
+        updateEmail(email);
+        System.out.println("[" + name + "] libère le verrou (commit)");
+        conn.commit();
+        conn.setAutoCommit(true);
+    }
 
     // Lecture sur ce serveur
     public void read() throws SQLException {

@@ -17,7 +17,8 @@ public class MainSimulation {
         // etape31(serverA, serverB);
         //etape32(serverA, serverB);
          //etape34(serverA, serverB);
-        etape35(serverA, serverB);
+        //etape35(serverA, serverB);
+        etape36();
     }
 
     // ---------- partie (3.1) ----------
@@ -153,5 +154,61 @@ public class MainSimulation {
         a.read();
         b.read();
         propagator2.arreter();
+    }
+
+    // ===== 3.6 Conflits d'écriture =====
+    static void etape36() throws Exception {
+        ReplicaServer s1 = new ReplicaServer("Serveur 1", "replica_A");
+        ReplicaServer s2 = new ReplicaServer("Serveur 2", "replica_A");
+
+        System.out.println("=== 3.6 Sans verrou (5 exécutions) ===");
+        for (int i = 1; i <= 5; i++) {
+            s1.reset();
+            Thread t1 = new Thread(() -> {
+                try { s1.updateEmail("email1@mail.com"); } catch (Exception e) { e.printStackTrace(); }
+            });
+            Thread t2 = new Thread(() -> {
+                try { s2.updateEmail("email2@mail.com"); } catch (Exception e) { e.printStackTrace(); }
+            });
+            t1.start();
+            t2.start();
+            t1.join();
+            t2.join();
+            System.out.print("Exécution " + i + " -> ");
+            s1.read();
+        }
+
+        System.out.println("\n=== 3.6 Avec verrou SQL : SELECT ... FOR UPDATE ===");
+        s1.reset();
+        Thread t1 = new Thread(() -> {
+            try { s1.updateEmailWithLock("email1@mail.com"); } catch (Exception e) { e.printStackTrace(); }
+        });
+        Thread t2 = new Thread(() -> {
+            try { s2.updateEmailWithLock("email2@mail.com"); } catch (Exception e) { e.printStackTrace(); }
+        });
+        t1.start();
+        t2.start();
+        t1.join();
+        t2.join();
+        s1.read();
+
+        System.out.println("\n=== 3.6 Avec verrou Java : synchronized(lock) ===");
+        s1.reset();
+        Object lock = new Object();
+        t1 = new Thread(() -> {
+            synchronized (lock) {
+                try { s1.updateEmail("email1@mail.com"); } catch (Exception e) { e.printStackTrace(); }
+            }
+        });
+        t2 = new Thread(() -> {
+            synchronized (lock) {
+                try { s2.updateEmail("email2@mail.com"); } catch (Exception e) { e.printStackTrace(); }
+            }
+        });
+        t1.start();
+        t2.start();
+        t1.join();
+        t2.join();
+        s1.read();
     }
 }
